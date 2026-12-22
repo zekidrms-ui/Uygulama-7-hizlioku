@@ -1,0 +1,46 @@
+name: APK Derle
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Sistem paketleri
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y zip unzip autoconf automake libtool libltdl-dev pkg-config zlib1g-dev libncurses-dev libtinfo6 cmake libffi-dev libssl-dev
+
+      - name: Buildozer kur
+        run: pip install buildozer==1.5.0 cython==0.29.36 setuptools wheel
+
+      - name: PDF ve Word kütüphanelerini uygulamaya göm
+        run: |
+          cd www
+          B=https://cdnjs.cloudflare.com/ajax/libs
+          curl -fsSLo pdf.min.js $B/pdf.js/3.11.174/pdf.min.js
+          curl -fsSLo pdf.worker.min.js $B/pdf.js/3.11.174/pdf.worker.min.js
+          curl -fsSLo mammoth.browser.min.js $B/mammoth/1.6.0/mammoth.browser.min.js
+          sed -i -E "s#$B/(pdf\.js/3\.11\.174|mammoth/1\.6\.0)/##g" index.html
+
+      - name: APK derle
+        run: buildozer -v android debug
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ZND-Hizli-Okuma-APK
+          path: bin/*.apk
+          if-no-files-found: error
